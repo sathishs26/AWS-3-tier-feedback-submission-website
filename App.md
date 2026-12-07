@@ -112,6 +112,9 @@ curl localhost:5000
 
 ## Notes
 
-* Ensure the virtual environment is activated before running the application.
-* Replace the database connection details in `app.py` with your Amazon RDS endpoint, username, password, and database name.
-* For production deployments, it is recommended to run the application using Gunicorn behind Nginx instead of Flask's built-in development server.
+- Activate the Python virtual environment before running the application.
+- Configure database credentials using environment variables.
+- Set `DB_HOST`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` before starting Flask.
+- Never store actual database passwords or AWS credentials in source code.
+- Ensure the Application EC2 Security Group allows traffic on port 5000 from the Internal Application Load Balancer Security Group.
+- For production deployments, use Gunicorn instead of Flask's built-in development server.
