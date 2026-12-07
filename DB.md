@@ -64,36 +64,18 @@ DESCRIBE feedback;
 
 ---
 
-## Step 5: Configure the Flask Application
 
-Open the Flask application:
+
+
+## Ste## Step 5: Configure the Flask Application
+
+Configure database connection details using environment variables.
 
 ```bash
-nano ~/app.py
-```
-
-Locate the database configuration:
-
-```python
-'host': 'RDS-ENDPOINT',
-```
-
-Replace it with your actual Amazon RDS details:
-
-```python
-DB_CONFIG = {
-    host: 'YOUR-RDS-ENDPOINT',
-    user: 'admin',
-    password: 'YourPassword123!',
-    database: 'feedbackdb'
-}
-```
-
-> Replace **YOUR-RDS-ENDPOINT** with the endpoint of your Amazon RDS instance.
-
----
-
-## Step 6: Restart the Flask Application
+export DB_HOST="YOUR-RDS-ENDPOINT"
+export DB_USER="admin"
+export DB_PASSWORD="YOUR-DB-PASSWORD"
+export DB_NAME="feedbackdb"p 6: Restart the Flask Application
 
 Stop the currently running Flask application:
 
