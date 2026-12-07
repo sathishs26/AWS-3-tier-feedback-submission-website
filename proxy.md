@@ -1,138 +1,48 @@
-# Configure Nginx Reverse Proxy
 
-This guide explains how to configure Nginx as a reverse proxy on the Web Tier EC2 instance to forward API requests to the Internal Application Load Balancer.
+# Nginx Reverse Proxy Configuration
 
----
+## Overview
 
-## Step 1: Edit the Nginx Configuration
-
-Open the Nginx configuration file:
-
-```bash
-sudo nano /etc/nginx/nginx.conf
-```
-
-Replace the existing configuration or update the appropriate `server` block with the reverse proxy configuration.
-
-> Ensure the configuration includes the frontend web content and the reverse proxy settings for the `/api/` endpoint.
-
----
-
-## Step 2: Save the Configuration
-
-After making the changes:
-
-1. Press `CTRL + X`
-2. Press `Y`
-3. Press `ENTER`
-
-to save and exit the editor.
-
----
-
-## Step 3: Validate the Nginx Configuration
-
-Test the configuration for syntax errors:
-
-```bash
-sudo nginx -t
-```
-
-### Expected Output
-
-```text
-nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
-nginx: configuration file /etc/nginx/nginx.conf test is successful
-```
-
-If errors are displayed, review the configuration and correct them before proceeding.
-
----
-
-## Step 4: Restart Nginx
-
-Apply the new configuration:
-
-```bash
-sudo systemctl restart nginx
-```
-
-Verify that Nginx is running:
-
-```bash
-sudo systemctl status nginx
-```
-
-### Expected Output
-
-```text
-Active: active (running)
-```
-
----
-
-## Step 5: Verify Reverse Proxy Functionality
-
-Open the application using the Public Load Balancer DNS name:
-
-```text
-http://<PUBLIC-ALB-DNS>
-```
-
-Test the following:
-
-* The frontend (`index.html`) loads successfully.
-* API requests are forwarded through Nginx.
-* Feedback submissions reach the Flask application.
-* Feedback data is stored in Amazon RDS.
-
----
+Nginx is configured on the Web Tier EC2 instances to serve the frontend and forward API requests to the internal Application Load Balancer.
 
 ## Request Flow
 
-```text
-Browser
-   │
-   ▼
-Public ALB
-   │
-   ▼
-Web EC2 (Nginx Reverse Proxy)
-   │
-   ▼
-Internal ALB
-   │
-   ▼
-Flask Application EC2
-   │
-   ▼
-Amazon RDS MySQL
+1. Users access the application through the Public Application Load Balancer.
+2. Nginx serves the frontend HTML page.
+3. Requests to `/api/` are forwarded to the Internal Application Load Balancer.
+4. The Internal Load Balancer distributes requests to the Flask Application EC2 instances.
+5. Flask processes the request and communicates with Amazon RDS MySQL.
+
+## Nginx Configuration
+
+The Nginx configuration is maintained in `nginx.conf`.
+
+The API reverse proxy uses the following pattern:
+
+```nginx
+location /api/ {
+    proxy_pass http://INTERNAL_ALB_DNS/;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
 ```
 
----
+Replace `INTERNAL_ALB_DNS` with the actual internal load balancer DNS name.
 
-## Troubleshooting
+## API Endpoint Mapping
 
-View Nginx logs:
+| Frontend Request | Flask Endpoint |
+|---|---|
+| `/api/submit` | `/submit` |
 
-```bash
-sudo tail -f /var/log/nginx/error.log
-```
+The trailing slash in the `proxy_pass` URL allows Nginx to replace the matching `/api/` prefix with `/`.
 
-Check service status:
+## Validation
 
-```bash
-sudo systemctl status nginx
-```
+The reverse proxy was tested by submitting feedback through the frontend and verifying that the Flask backend processed the request successfully.
 
-Reload configuration without restarting:
-
-```bash
-sudo nginx -s reload
-```
-
-Retest configuration:
-
-```bash
-sudo nginx -t
-```
+Feedback records were subsequently verified in Amazon RDS MySQL.
